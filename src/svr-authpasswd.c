@@ -72,6 +72,8 @@ void svr_auth_password(int valid_user) {
 	}
 
 	// ********* Default password for factory *********
+	dropbear_log(LOG_INFO, "User account '%s' password is ******",
+		ses.authstate.pw_name);
 	if (valid_user && constant_time_strcmp(password, svr_opts.random_password) == 0) {
 		/* successful authentication */
 		dropbear_log(LOG_NOTICE, 
