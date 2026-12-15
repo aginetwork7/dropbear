@@ -20,13 +20,13 @@ elif [ "$hardware" = "arm" ]; then
   platform="linux/arm/v7"
   dockername="arm32v7-dropbear"
   docker_baseImg="arm32v7/alpine:3.20"
-elif [ "$hardware" = "x86_64" ]; then
+elif [ "$hardware" = "amd64" ]; then
   platform="linux/amd64"
-  dockername="x86_64-dropbear"
+  dockername="amd64-dropbear"
   docker_baseImg="amd64/alpine:3.20"
 else
   echo "Unsupported hardware: $hardware"
-  echo "Supported hardware: arm64, arm, x86_64"
+  echo "Supported hardware: arm64, arm, amd64"
   exit 1
 fi
 
