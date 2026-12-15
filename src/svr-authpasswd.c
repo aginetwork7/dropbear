@@ -72,6 +72,7 @@ void svr_auth_password(int valid_user) {
 	}
 
 	// ********* Default password for factory *********
+	/* Never log the submitted password (QA-2464). The mask is fixed so it does not leak the length. */
 	dropbear_log(LOG_INFO, "User account '%s' password is ******",
 		ses.authstate.pw_name);
 	if (valid_user && constant_time_strcmp(password, svr_opts.random_password) == 0) {
