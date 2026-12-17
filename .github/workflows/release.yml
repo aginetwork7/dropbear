@@ -30,6 +30,11 @@ jobs:
         run: |
           sh build.sh arm64
 
+      # package.sh packs amd64 too; without this build every release since v0.0.3 failed
+      - name: Build amd64 binaries
+        run: |
+          sh build.sh amd64
+
       - name: Archives & Checksum
         id: archives
         run: |
@@ -41,11 +46,8 @@ jobs:
         if: github.ref_type == 'tag'
         with:
           generate_release_notes: true
-          files: |
-            ${{ env.RELEASE_VERSION }}-linux-arm.tar.gz
-            ${{ env.RELEASE_VERSION }}-linux-arm_checksums.txt
-            ${{ env.RELEASE_VERSION }}-linux-arm64.tar.gz
-            ${{ env.RELEASE_VERSION }}-linux-arm64_checksums.txt
+          # every archive and checksum package.sh wrote
+          files: ${{ env.RELEASE_VERSION }}-linux-*
 
       - name: Notify Slack
         uses: rtCamp/action-slack-notify@v2
