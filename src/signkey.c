@@ -35,8 +35,6 @@
 #include "ed25519.h"
 #include "mldsa44_ed25519.h"
 
-#define MAX_SIGNATURE_SIZE 3000
-
 static const char * const signkey_names[DROPBEAR_SIGNKEY_NUM_NAMED] = {
 #if DROPBEAR_RSA
 	"ssh-rsa",

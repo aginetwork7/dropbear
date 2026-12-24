@@ -293,6 +293,14 @@
 #define MAX_PRIVKEY_SIZE 250
 #endif
 
+/* Signature blob. Larger than the public key for ML-DSA: the
+ * ssh-mldsa44-ed25519 one is 4+19 + 4+2420+64 = 2511 bytes. */
+#if DROPBEAR_MLDSA44_ED25519
+#define MAX_SIGNATURE_SIZE 3000
+#else
+#define MAX_SIGNATURE_SIZE MAX_PUBKEY_SIZE
+#endif
+
 /* For kex hash buffer, worst case size for Q_C || Q_S || K */
 #if DROPBEAR_MLKEM768
 #define MAX_KEX_PARTS (2*4 + 1184 + 1088 + 32*2 + 68)
