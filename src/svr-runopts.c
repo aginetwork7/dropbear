@@ -617,6 +617,12 @@ static void loadhostkey(const char *keyfile, int fatal_duplicate) {
 	}
 #endif
 
+#if DROPBEAR_MLDSA44_ED25519
+	if (type == DROPBEAR_SIGNKEY_MLDSA44_ED25519) {
+		loadhostkey_helper("mldsa44-ed25519", (void**)&read_key->mldsa44ed25519key, (void**)&svr_opts.hostkey->mldsa44ed25519key, fatal_duplicate);
+	}
+#endif
+
 	sign_key_free(read_key);
 	TRACE(("leave loadhostkey"))
 }
@@ -660,6 +666,9 @@ void load_all_hostkeys() {
 #endif
 #if DROPBEAR_ED25519
 		loadhostkey(ED25519_PRIV_FILENAME, 0);
+#endif
+#if DROPBEAR_MLDSA44_ED25519
+		loadhostkey(MLDSA44_ED25519_PRIV_FILENAME, 0);
 #endif
 	}
 
@@ -736,6 +745,15 @@ void load_all_hostkeys() {
 		any_keys = 1;
 	}
 #endif
+
+#if DROPBEAR_MLDSA44_ED25519
+	if (!svr_opts.delay_hostkey && !svr_opts.hostkey->mldsa44ed25519key) {
+		disablekey(DROPBEAR_SIGNATURE_MLDSA44_ED25519);
+	} else {
+		any_keys = 1;
+	}
+#endif
+
 #if DROPBEAR_SK_ECDSA
 	disablekey(DROPBEAR_SIGNATURE_SK_ECDSA_NISTP256);
 #endif 
