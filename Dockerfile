@@ -28,7 +28,13 @@ ENV TARGET=aarch64-alpine-linux-musl \
     CFLAGS="-Os -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti" \
     LDFLAGS="-static -Wl,--gc-sections -Wl,--strip-all"
 
-RUN git clone https://github.com/openssh/openssh-portable --depth=1
+# Only sftp-server is taken from OpenSSH. Pinned to a release: the head of its master branch does
+# not always compile, and a release of this repository should not change with it.
+ARG OPENSSH_TAG=V_10_6_P2
+ARG OPENSSH_COMMIT=d449e662b6b8b8cb20e852d8084c269af1c5e8f1
+RUN git -c advice.detachedHead=false clone --depth=1 --branch "$OPENSSH_TAG" \
+        https://github.com/openssh/openssh-portable && \
+    test "$(git -C openssh-portable rev-parse HEAD)" = "$OPENSSH_COMMIT"
 WORKDIR /app/openssh-portable
 
 RUN autoreconf && \
