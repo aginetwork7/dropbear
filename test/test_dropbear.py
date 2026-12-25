@@ -77,8 +77,8 @@ def own_venv_command():
 	except KeyError:
 		return ""
 
-	# note: bash/zsh unix specific
-	return f"source {venv}/bin/activate"
+	# "." rather than "source", since this fork runs commands with /bin/sh
+	return f". {venv}/bin/activate"
 
 class HandleTcp(socketserver.ThreadingMixIn, socketserver.TCPServer):
 

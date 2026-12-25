@@ -135,6 +135,14 @@ if 0 disables keepalives. If no response is received for 3 consecutive keepalive
 Disconnect the session if no traffic is transmitted or received for
 .Ar idle_timeout
 seconds.
+.It Fl M Ar max_duration
+Disconnect the session after
+.Ar max_duration
+seconds, 0 is off (the default). The same option of the server is
+.Fl X
+in this fork, where
+.Fl M
+is the password.
 .It Fl z
 By default Dropbear will send network traffic with the
 .Dv AF21

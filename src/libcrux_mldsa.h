@@ -32,7 +32,7 @@
 #define KRML_MUSTINLINE inline
 #define KRML_NOINLINE __attribute__((noinline, unused))
 #define KRML_HOST_EPRINTF(...)
-#define KRML_HOST_EXIT(x) dropbear_exit("mlkem")
+#define KRML_HOST_EXIT(x) dropbear_exit("mldsa")
 #define KRML_UNION_CONSTRUCTOR(T)
 
 #include "dbutil.h"

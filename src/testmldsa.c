@@ -399,6 +399,8 @@ void hexdump16(unsigned char s[], unsigned long s_len) {
 	printf("\n");
 }
 
+#if DROPBEAR_MLDSA44_ED25519
+
 /* clear a buffer */
 void test_resetbuf(buffer *buf) {
 	buf_setpos(buf, 0);
@@ -489,11 +491,108 @@ int test_mldsa44_ed25519(void) {
 	return DROPBEAR_SUCCESS;
 }
 
+/* Verify a signature of the given length, that is also in the length prefix */
+static int test_verify(const unsigned char *pub, const unsigned char *sig, unsigned int sig_len,
+		const unsigned char *msg, unsigned int msg_len) {
+	dropbear_mldsa44_ed25519_key key;
+	buffer *key_buf = buf_new(4+19+4 + MLDSA44_ED25519_PUB_LEN);
+	buffer *sig_buf = buf_new(4 + sig_len);
+	buffer *msg_buf = buf_new(msg_len);
+	int ret;
+
+	buf_putstring(key_buf, "ssh-mldsa44-ed25519", 19);
+	buf_putstring(key_buf, (const char*)pub, MLDSA44_ED25519_PUB_LEN);
+	buf_setpos(key_buf, 0);
+	dropbear_assert(buf_get_mldsa44_ed25519_pub_key(key_buf, &key,
+		DROPBEAR_SIGNKEY_MLDSA44_ED25519) == DROPBEAR_SUCCESS);
+
+	buf_putstring(sig_buf, (const char*)sig, sig_len);
+	buf_setpos(sig_buf, 0);
+	buf_putbytes(msg_buf, msg, msg_len);
+	buf_setpos(msg_buf, 0);
+	ret = buf_mldsa44_ed25519_verify(sig_buf, &key, msg_buf);
+
+	buf_free(key_buf);
+	buf_free(sig_buf);
+	buf_free(msg_buf);
+	return ret;
+}
+
+/* Everything but the exact signature, message and key must be refused */
+static void test_mldsa44_ed25519_reject(void) {
+	const unsigned int sig_len = MLDSA44_ED25519_SIGNATURE_LEN;
+	const unsigned int msg_len = sizeof(example_message);
+	/* The first and last byte of either half */
+	const unsigned int sig_pos[] = {0, MLDSA44_SIGNATURE_LEN - 1,
+		MLDSA44_SIGNATURE_LEN, MLDSA44_ED25519_SIGNATURE_LEN - 1};
+	const unsigned int pub_pos[] = {0, MLDSA44_PUB_LEN - 1,
+		MLDSA44_PUB_LEN, MLDSA44_ED25519_PUB_LEN - 1};
+	unsigned char sig[MLDSA44_ED25519_SIGNATURE_LEN + 1] = {0};
+	unsigned char pub[MLDSA44_ED25519_PUB_LEN];
+	unsigned char msg[sizeof(example_message)];
+	dropbear_mldsa44_ed25519_key key;
+	buffer *buf;
+	unsigned int i;
+
+	memcpy(sig, example_mldsa44_ed25519_signature, sig_len);
+	memcpy(pub, example_mldsa44_ed25519_pub, sizeof(pub));
+	memcpy(msg, example_message, msg_len);
+	/* The helper itself accepts what is valid */
+	dropbear_assert(test_verify(pub, sig, sig_len, msg, msg_len) == DROPBEAR_SUCCESS);
+
+	for (i = 0; i < sizeof(sig_pos)/sizeof(sig_pos[0]); i++) {
+		sig[sig_pos[i]] ^= 1;
+		dropbear_assert(test_verify(pub, sig, sig_len, msg, msg_len) == DROPBEAR_FAILURE);
+		sig[sig_pos[i]] ^= 1;
+	}
+	for (i = 0; i < sizeof(pub_pos)/sizeof(pub_pos[0]); i++) {
+		pub[pub_pos[i]] ^= 1;
+		dropbear_assert(test_verify(pub, sig, sig_len, msg, msg_len) == DROPBEAR_FAILURE);
+		pub[pub_pos[i]] ^= 1;
+	}
+	msg[0] ^= 1;
+	dropbear_assert(test_verify(pub, sig, sig_len, msg, msg_len) == DROPBEAR_FAILURE);
+	msg[0] ^= 1;
+	dropbear_assert(test_verify(pub, sig, sig_len, msg, msg_len - 1) == DROPBEAR_FAILURE);
+
+	/* One valid half is not enough */
+	memset(sig, 0, MLDSA44_SIGNATURE_LEN);
+	dropbear_assert(test_verify(pub, sig, sig_len, msg, msg_len) == DROPBEAR_FAILURE);
+	memcpy(sig, example_mldsa44_ed25519_signature, sig_len);
+	memset(sig + MLDSA44_SIGNATURE_LEN, 0, sig_len - MLDSA44_SIGNATURE_LEN);
+	dropbear_assert(test_verify(pub, sig, sig_len, msg, msg_len) == DROPBEAR_FAILURE);
+	memcpy(sig, example_mldsa44_ed25519_signature, sig_len);
+
+	/* Wrong lengths */
+	dropbear_assert(test_verify(pub, sig, 0, msg, msg_len) == DROPBEAR_FAILURE);
+	dropbear_assert(test_verify(pub, sig, MLDSA44_SIGNATURE_LEN, msg, msg_len) == DROPBEAR_FAILURE);
+	dropbear_assert(test_verify(pub, sig, sig_len - 1, msg, msg_len) == DROPBEAR_FAILURE);
+	dropbear_assert(test_verify(pub, sig, sig_len + 1, msg, msg_len) == DROPBEAR_FAILURE);
+
+	buf = buf_new(4+19+4 + MLDSA44_ED25519_PRIV_LEN + MLDSA44_ED25519_PUB_LEN);
+	buf_putstring(buf, "ssh-mldsa44-ed25519", 19);
+	buf_putstring(buf, (const char*)pub, MLDSA44_ED25519_PUB_LEN - 1);
+	buf_setpos(buf, 0);
+	dropbear_assert(buf_get_mldsa44_ed25519_pub_key(buf, &key,
+		DROPBEAR_SIGNKEY_MLDSA44_ED25519) == DROPBEAR_FAILURE);
+
+	test_resetbuf(buf);
+	buf_putstring(buf, "ssh-mldsa44-ed25519", 19);
+	buf_putstring(buf, (const char*)example_mldsa44_ed25519_sk, MLDSA44_ED25519_PRIV_LEN);
+	buf_setpos(buf, 0);
+	dropbear_assert(buf_get_mldsa44_ed25519_priv_key(buf, &key) == DROPBEAR_FAILURE);
+	buf_free(buf);
+}
+
+#endif /* DROPBEAR_MLDSA44_ED25519 */
+
 int main(int argc, char* argv[]) {
 	seedrandom();
 #if DROPBEAR_MLDSA44_ED25519
 	/* Test hybrid mldsa44-ed25519 sign/verify */
 	dropbear_assert(test_mldsa44_ed25519() == DROPBEAR_SUCCESS);
+	test_mldsa44_ed25519_reject();
+	printf("testmldsa: passed\n");
 	return 0;
 #else
 	/* mldsa44-ed25519 is disabled, always succeed */

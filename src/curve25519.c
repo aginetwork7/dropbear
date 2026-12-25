@@ -538,4 +538,4 @@ int dropbear_ed25519_verify(const u8 *m,u32 mlen,const u8 *s,u32 slen,const u8 *
 
 #endif /* DROPBEAR_ED25519_DEP */
 
-#endif /* DROPBEAR_CURVE25519_DEP || DROPBEAR_ED25519 */
+#endif /* DROPBEAR_CURVE25519_DEP || DROPBEAR_ED25519_DEP */

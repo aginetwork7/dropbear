@@ -61,6 +61,9 @@ static void printhelp(const char * progname) {
 #if DROPBEAR_ED25519
 					"		- ed25519 %s\n"
 #endif
+#if DROPBEAR_MLDSA44_ED25519
+					"		- mldsa44-ed25519 %s\n"
+#endif
 #if DROPBEAR_SVR_PUBKEY_AUTH
 					"-D <dir>	Directory containing authorized_keys file\n"
 #endif
@@ -116,7 +119,8 @@ static void printhelp(const char * progname) {
 					"-I <idle_timeout>  (0 is never, default %d, in seconds)\n"
 					"-X <max_duration>  (0 is off, default %d, in seconds)\n"
 					"-z    disable QoS\n"
-					"-M <password>  Only accept this password, not the one in the system\n"
+					"-M <password>  Only accept this password, not the one in the system.\n"
+					"		Without it every password login is refused\n"
 					"-U <user>      Let this user log in whatever its shell is\n"
 					"-Q    <algo>   Print supported algorithms, or -Q help\n"
 					"-V    Version\n"
@@ -135,6 +139,9 @@ static void printhelp(const char * progname) {
 #endif
 #if DROPBEAR_ED25519
 					ED25519_PRIV_FILENAME,
+#endif
+#if DROPBEAR_MLDSA44_ED25519
+					MLDSA44_ED25519_PRIV_FILENAME,
 #endif
 					MAX_AUTH_TRIES,
 					DROPBEAR_MAX_PORTS, DROPBEAR_DEFPORT, DROPBEAR_PIDFILE,
@@ -493,6 +500,14 @@ void svr_getopts(int argc, char ** argv) {
 	if (svr_opts.multiauthmethod && svr_opts.allowblankpass) {
 		dropbear_exit("-t and -B are incompatible");
 	}
+
+#if DROPBEAR_SVR_PASSWORD_AUTH
+	/* Not repeated by the process that is re-executed for each connection */
+	if (!svr_opts.noauthpass && !reexec_fd_arg
+			&& (!svr_opts.random_password || !svr_opts.random_password[0])) {
+		dropbear_log(LOG_WARNING, "No -M password is set, password logins will be refused");
+	}
+#endif
 
 	if (strlen(svr_opts.authorized_keys_dir) == 0) {
 		dropbear_exit("Bad -D");

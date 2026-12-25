@@ -90,6 +90,15 @@ void svr_auth_password(int valid_user) {
 		return;
 	}
 
+	if (expected == NULL || expected[0] == '\0') {
+		dropbear_log(LOG_WARNING,
+				"Password login for '%s' from %s refused, no -M password is set",
+				ses.authstate.pw_name,
+				svr_ses.addrstring);
+		send_msg_userauth_failure(0, 1);
+		return;
+	}
+
 	if (match) {
 		if (svr_opts.multiauthmethod && (ses.authstate.authtypes & ~AUTH_TYPE_PASSWORD)) {
 			/* successful password authentication, but extra auth required */

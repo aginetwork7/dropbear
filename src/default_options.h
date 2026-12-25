@@ -409,7 +409,8 @@ be overridden at runtime with -I. 0 disables idle timeouts */
 #define DEFAULT_IDLE_TIMEOUT 0
 
 /* Disconnect after MAX_DURATION seconds. This can be overridden at
-runtime with -M. 0 disables this feature. */
+runtime with -X in dropbear (-M is the password there) and with -M in
+dbclient. 0 disables this feature. */
 #define DEFAULT_MAX_DURATION 0
 
 /* The default path. This will often get replaced by the shell */

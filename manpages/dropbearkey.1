@@ -18,9 +18,9 @@ or
 .Sh DESCRIPTION
 .Nm dropbearkey
 generates a
-.Dv RSA , DSS , ECDSA ,
+.Dv RSA , DSS , ECDSA , Ed25519
 or
-.Dv Ed25519
+.Dv ML-DSA-44+Ed25519
 format SSH private key, and saves it to a file for the use with the
 Dropbear client or server.
 Note that
@@ -38,6 +38,8 @@ Must be one of
 .Cm rsa ,
 .Cm ecdsa ,
 .Cm ed25519 ,
+.Cm mldsa44-ed25519
+(a post-quantum key combined with Ed25519, needs OpenSSH 10.6 or later on the other side),
 or
 .Cm dss .
 .It Fl f Ar file

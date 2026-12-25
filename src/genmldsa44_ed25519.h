@@ -20,6 +20,9 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE. */
 
+#ifndef DROPBEAR_GENMLDSA44_ED25519_H_
+#define DROPBEAR_GENMLDSA44_ED25519_H_
+
 #include "includes.h"
 #include "dbutil.h"
 #include "dbrandom.h"
@@ -30,3 +33,5 @@
 dropbear_mldsa44_ed25519_key * gen_mldsa44_ed25519_priv_key(unsigned int size);
 
 #endif /* DROPBEAR_MLDSA44_ED25519 */
+
+#endif /* DROPBEAR_GENMLDSA44_ED25519_H_ */

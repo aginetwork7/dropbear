@@ -49,7 +49,7 @@ echo '#endif'
 echo '#define KRML_MUSTINLINE inline'
 echo '#define KRML_NOINLINE __attribute__((noinline, unused))'
 echo '#define KRML_HOST_EPRINTF(...)'
-echo '#define KRML_HOST_EXIT(x) dropbear_exit("mlkem")'
+echo '#define KRML_HOST_EXIT(x) dropbear_exit("mldsa")'
 echo '#define KRML_UNION_CONSTRUCTOR(T)'
 echo
 echo '#include "dbutil.h"'

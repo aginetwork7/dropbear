@@ -19,6 +19,7 @@
 /fuzzer-*
 /fuzzer-*.options
 /scp
+/testmldsa
 /scp-progress
 config.h
 default_options_guard.h

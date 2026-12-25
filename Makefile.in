@@ -274,7 +274,7 @@ clean: $(LIBTOM_CLEAN) $(FUZZ_CLEAN) thisclean
 
 thisclean:
 	-rm -f dropbear$(EXEEXT) dbclient$(EXEEXT) dropbearkey$(EXEEXT) \
-			dropbearconvert$(EXEEXT) scp$(EXEEXT) scp-progress$(EXEEXT) \
+			dropbearconvert$(EXEEXT) testmldsa$(EXEEXT) scp$(EXEEXT) scp-progress$(EXEEXT) \
 			dropbearmulti$(EXEEXT) *.o *.da *.bb *.bbg *.prof \
 			$(OBJ_DIR)/*
 
@@ -290,7 +290,8 @@ tidy:
 lint:
 	cd $(srcdir); ./dropbear_lint.sh
 
-check: lint
+check: lint testmldsa
+	./testmldsa$(EXEEXT)
 	$(MAKE) -C test
 
 ## Fuzzing targets

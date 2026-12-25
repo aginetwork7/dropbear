@@ -102,10 +102,25 @@ of 0 disables keepalives. If no response is received for 3 consecutive keepalive
 Disconnect the session if no traffic is transmitted or received for
 .Ar idle_timeout
 seconds.
-.It Fl M
+.It Fl M Ar password
+Accept only
+.Ar password
+for password logins, never the password in the system. Without this option every
+password login is refused. Note that other users of the system may see the password in
+the process list, and that upstream Dropbear uses
+.Fl M
+for the maximum session duration, which is
+.Fl X
+here.
+.It Fl U Ar user
+Let
+.Ar user
+log in whatever its shell is, also when the shell is not in
+.Pa /etc/shells .
+.It Fl X Ar max_duration
 Set maximum session duration in seconds. All sessions will close after this time.
 If a compile-time setting was set (default is none), then setting
-.Fl M Ar 0
+.Fl X Ar 0
 will disable
 the session duration timeout.
 .It Fl z
@@ -228,11 +243,11 @@ option to avoid other SSH features that may allow additional access.
 .El
 .It Host Key Files
 Host key files are read at startup from a standard location, by default
-.Pa /etc/dropbear/dropbear_dss_host_key ,
-.Pa /etc/dropbear/dropbear_rsa_host_key ,
-.Pa /etc/dropbear/dropbear_ecdsa_host_key
+.Pa /custom/agi7/factory/dropbear_rsa_host_key ,
+.Pa /custom/agi7/factory/dropbear_ecdsa_host_key ,
+.Pa /custom/agi7/factory/dropbear_ed25519_host_key
 and
-.Pa /etc/dropbear/dropbear_ed25519_host_key
+.Pa /custom/agi7/factory/dropbear_mldsa44-ed25519_host_key .
 .Pp
 If the
 .Fl r
