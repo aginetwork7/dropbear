@@ -43,15 +43,15 @@ _COMMONOBJS=dbutil.o buffer.o dbhelpers.o \
 		queue.o \
 		atomicio.o compat.o fake-rfc2553.o \
 		ltc_prng.o ecc.o ecdsa.o sk-ecdsa.o crypto_desc.o \
-		curve25519.o ed25519.o sk-ed25519.o \
-		dbmalloc.o \
-		gensignkey.o gendss.o genrsa.o gened25519.o
+		curve25519.o ed25519.o sk-ed25519.o mldsa.o mldsa44_ed25519.o \
+		dbmalloc.o dbctype.o \
+		gensignkey.o gendss.o genrsa.o gened25519.o genmldsa44_ed25519.o
 COMMONOBJS = $(patsubst %,$(OBJ_DIR)/%,$(_COMMONOBJS))
 
 _SVROBJS=svr-kex.o svr-auth.o sshpty.o \
 		svr-authpasswd.o svr-authpubkey.o svr-authpubkeyoptions.o svr-session.o svr-service.o \
 		svr-chansession.o svr-runopts.o svr-agentfwd.o svr-main.o svr-x11fwd.o\
-		svr-tcpfwd.o svr-authpam.o
+		svr-forward.o svr-tcpfwd.o svr-streamfwd.o svr-authpam.o
 SVROBJS = $(patsubst %,$(OBJ_DIR)/%,$(_SVROBJS))
 
 _CLIOBJS=cli-main.o cli-auth.o cli-authpasswd.o cli-kex.o \
@@ -71,10 +71,13 @@ CLISVROBJS = $(patsubst %,$(OBJ_DIR)/%,$(_CLISVROBJS))
 _KEYOBJS=dropbearkey.o
 KEYOBJS = $(patsubst %,$(OBJ_DIR)/%,$(_KEYOBJS))
 
+_TESTMLDSAOBJS=testmldsa.o
+TESTMLDSAOBJS = $(patsubst %,$(OBJ_DIR)/%,$(_TESTMLDSAOBJS))
+
 _CONVERTOBJS=dropbearconvert.o keyimport.o signkey_ossh.o
 CONVERTOBJS = $(patsubst %,$(OBJ_DIR)/%,$(_CONVERTOBJS))
 
-_SCPOBJS=scp.o progressmeter.o atomicio.o scpmisc.o compat.o
+_SCPOBJS=scp.o progressmeter.o atomicio.o scpmisc.o compat.o dbctype.o
 SCPOBJS = $(patsubst %,$(OBJ_DIR)/%,$(_SCPOBJS))
 
 ifeq (@DROPBEAR_FUZZ@, 1)
@@ -85,6 +88,7 @@ ifeq (@DROPBEAR_FUZZ@, 1)
 	dropbearobjs=$(allobjs) $(OBJ_DIR)/svr-main.o
 	dbclientobjs=$(allobjs) $(OBJ_DIR)/cli-main.o
 	dropbearkeyobjs=$(allobjs) $(KEYOBJS)
+	testmldsaobjs=$(allobjs) $(TESTMLDSAOBJS)
 	dropbearconvertobjs=$(allobjs) $(CONVERTOBJS)
 	# CXX only set when fuzzing
 	CXX=@CXX@
@@ -93,17 +97,9 @@ else
 	dropbearobjs=$(COMMONOBJS) $(CLISVROBJS) $(SVROBJS)
 	dbclientobjs=$(COMMONOBJS) $(CLISVROBJS) $(CLIOBJS)
 	dropbearkeyobjs=$(COMMONOBJS) $(KEYOBJS)
+	testmldsaobjs=$(COMMONOBJS) $(TESTMLDSAOBJS)
 	dropbearconvertobjs=$(COMMONOBJS) $(CONVERTOBJS)
 	scpobjs=$(SCPOBJS)
-endif
-
-ifeq (@DROPBEAR_PLUGIN@, 1)
-	# rdynamic makes all the global symbols of dropbear available to all the loaded shared libraries
-	# this allow a plugin to reuse existing crypto/utilities like base64_decode/base64_encode without
-	# the need to rewrite them.
-	PLUGIN_LIBS=-ldl -rdynamic
-else
-	PLUGIN_LIBS=
 endif
 
 prefix=@prefix@
@@ -220,14 +216,18 @@ dropbear: $(dropbearobjs)
 dbclient: $(dbclientobjs)
 dropbearkey: $(dropbearkeyobjs)
 dropbearconvert: $(dropbearconvertobjs)
+testmldsa: $(testmldsaobjs)
 
 dropbear: $(HEADERS) $(LIBTOM_DEPS) Makefile
-	$(CC) $(LDFLAGS) -o $@$(EXEEXT) $($@objs) $(LIBTOM_LIBS) $(LIBS) @CRYPTLIB@ $(PLUGIN_LIBS)
+	$(CC) $(LDFLAGS) -o $@$(EXEEXT) $($@objs) $(LIBTOM_LIBS) $(LIBS) @CRYPTLIB@
 
 dbclient: $(HEADERS) $(LIBTOM_DEPS) Makefile
 	$(CC) $(LDFLAGS) -o $@$(EXEEXT) $($@objs) $(LIBTOM_LIBS) $(LIBS)
 
 dropbearkey dropbearconvert: $(HEADERS) $(LIBTOM_DEPS) Makefile
+	$(CC) $(LDFLAGS) -o $@$(EXEEXT) $($@objs) $(LIBTOM_LIBS) $(LIBS)
+
+testmldsa: $(HEADERS) $(LIBTOM_DEPS) Makefile
 	$(CC) $(LDFLAGS) -o $@$(EXEEXT) $($@objs) $(LIBTOM_LIBS) $(LIBS)
 
 # scp doesn't use the libs so is special.
@@ -274,14 +274,15 @@ clean: $(LIBTOM_CLEAN) $(FUZZ_CLEAN) thisclean
 
 thisclean:
 	-rm -f dropbear$(EXEEXT) dbclient$(EXEEXT) dropbearkey$(EXEEXT) \
-			dropbearconvert$(EXEEXT) scp$(EXEEXT) scp-progress$(EXEEXT) \
+			dropbearconvert$(EXEEXT) testmldsa$(EXEEXT) scp$(EXEEXT) scp-progress$(EXEEXT) \
 			dropbearmulti$(EXEEXT) *.o *.da *.bb *.bbg *.prof \
 			$(OBJ_DIR)/*
 
 distclean: clean tidy
-	-rm -f src/config.h config.status config.log
+	-rm -f config.h config.status config.log
 	-rm -f Makefile test/Makefile
 	-rm -f default_options_guard.h
+	-rm -f libtomcrypt/Makefile libtommath/Makefile
 
 tidy:
 	-rm -f *~ *.gcov */*~
@@ -289,8 +290,9 @@ tidy:
 lint:
 	cd $(srcdir); ./dropbear_lint.sh
 
-check: lint
-	make -C test
+check: lint testmldsa
+	./testmldsa$(EXEEXT)
+	$(MAKE) -C test
 
 ## Fuzzing targets
 

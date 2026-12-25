@@ -30,8 +30,27 @@ jobs:
 
         # MULTI and NOWRITEV are passed as integers to the build
         include:
-          # - name: plain linux
-          #   upload_sizes: 1
+          # The whole test suite, with the tests of what this fork adds
+          - name: plain linux
+
+          # Neither may depend on the other being enabled
+          - name: ML-DSA without ed25519 and other users of sha512
+            runcheck: 'no'
+            # The system libtomcrypt has sha512 whatever is configured here
+            configure_flags: --enable-bundled-libtom --enable-werror
+            localoptions: |
+              #define DROPBEAR_ED25519 0
+              #define DROPBEAR_ECDSA 0
+              #define DROPBEAR_ECC_384 0
+              #define DROPBEAR_ECC_521 0
+              #define DROPBEAR_SNTRUP761 0
+              #define DROPBEAR_SHA2_512_HMAC 0
+              #define DROPBEAR_DH_GROUP16 0
+
+          - name: no ML-DSA
+            runcheck: 'no'
+            localoptions: |
+              #define DROPBEAR_MLDSA44_ED25519 0
 
           # - name: multi binary
           #   multi: 1
@@ -240,6 +259,9 @@ jobs:
           cat localoptions.h
           make -j3 $MAKE_TARGET
 
+      - name: testmldsa
+        run: make testmldsa && ./testmldsa
+
       - name: multilink
         if: ${{ matrix.multilink }}
         run: make multilink
@@ -294,6 +316,11 @@ jobs:
         with:
           name: sizes.txt
           path: sizes.txt
+
+      # where this build keeps its default host keys, for the test of -R
+      - name: host key directory
+        if: ${{ matrix.runcheck != 'no' }}
+        run: sudo install -d -o "$USER" /custom/agi7/factory
 
       - name: check
         if: ${{ matrix.runcheck != 'no' }}

@@ -99,6 +99,14 @@ void recv_msg_kexdh_init() {
 	}
 #endif
 
+	if (!ses.kexstate.donesecondkex) {
+		/* Disable other signature types.
+		 * During future rekeying, privileges may have been dropped
+		 * so other keys won't be loadable.
+		 * This must occur after send_msg_ext_info() which uses the hostkey list */
+		disable_sig_except(ses.newkeys->algo_signature);
+	}
+
 	ses.requirenext = SSH_MSG_NEWKEYS;
 	TRACE(("leave recv_msg_kexdh_init"))
 }
@@ -106,7 +114,7 @@ void recv_msg_kexdh_init() {
 
 #if DROPBEAR_DELAY_HOSTKEY
 
-static void svr_ensure_hostkey() {
+static void svr_ensure_hostkey(void) {
 
 	const char* fn = NULL;
 	char *expand_fn = NULL;
@@ -140,6 +148,11 @@ static void svr_ensure_hostkey() {
 #if DROPBEAR_ED25519
 		case DROPBEAR_SIGNKEY_ED25519:
 			fn = ED25519_PRIV_FILENAME;
+			break;
+#endif
+#if DROPBEAR_MLDSA44_ED25519
+		case DROPBEAR_SIGNKEY_MLDSA44_ED25519:
+			fn = MLDSA44_ED25519_PRIV_FILENAME;
 			break;
 #endif
 		default:
