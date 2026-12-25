@@ -112,6 +112,8 @@
 #define DROPBEAR_FAILURE -1
 
 #define DROPBEAR_PASSWORD_ENV "DROPBEAR_PASSWORD"
+/* The same as -M for the server, but not visible in the process list */
+#define DROPBEAR_SVR_PASSWORD_ENV "DROPBEAR_SVR_PASSWORD"
 
 /* Default per client configuration file.
 */

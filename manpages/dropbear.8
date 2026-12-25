@@ -106,8 +106,10 @@ seconds.
 Accept only
 .Ar password
 for password logins, never the password in the system. Without this option every
-password login is refused. Note that other users of the system may see the password in
-the process list, and that upstream Dropbear uses
+password login is refused. Other users of the system may see the password in
+the process list; set
+.Ev DROPBEAR_SVR_PASSWORD
+instead to avoid that. Note that upstream Dropbear uses
 .Fl M
 for the maximum session duration, which is
 .Fl X
@@ -271,6 +273,19 @@ by creating a file
 .Pa ~/.hushlogin .
 .El
 .Sh ENVIRONMENT VARIABLES
+.Bl -tag -width Ds
+.It Ev DROPBEAR_SVR_PASSWORD
+The password to accept, like
+.Fl M ,
+which takes precedence. It is not passed on to sessions, also not with
+.Fl e .
+Do not confuse it with
+.Ev DROPBEAR_PASSWORD ,
+which
+.Xr dbclient 1
+uses to log in.
+.El
+.Pp
 Dropbear sets the standard variables
 .Ev USER ,
 .Ev LOGNAME ,

@@ -984,6 +984,9 @@ static void execchild(const void *user_data) {
 	seedrandom();
 #endif
 
+	/* The password of the server must not reach the session, also with -e */
+	unsetenv(DROPBEAR_SVR_PASSWORD_ENV);
+
 	/* clear environment if -e was not set */
 	/* if we're debugging using valgrind etc, we need to keep the LD_PRELOAD
 	 * etc. This is hazardous, so should only be used for debugging. */

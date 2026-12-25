@@ -121,6 +121,8 @@ static void printhelp(const char * progname) {
 					"-z    disable QoS\n"
 					"-M <password>  Only accept this password, not the one in the system.\n"
 					"		Without it every password login is refused\n"
+					"		(the environment variable " DROPBEAR_SVR_PASSWORD_ENV " does the same,\n"
+					"		and is not visible in the process list)\n"
 					"-U <user>      Let this user log in whatever its shell is\n"
 					"-Q    <algo>   Print supported algorithms, or -Q help\n"
 					"-V    Version\n"
@@ -502,6 +504,12 @@ void svr_getopts(int argc, char ** argv) {
 	}
 
 #if DROPBEAR_SVR_PASSWORD_AUTH
+	/* Stays in the environment for the process that is re-executed for each
+	 * connection. execchild() removes it for the session. */
+	if (!svr_opts.random_password) {
+		svr_opts.random_password = getenv(DROPBEAR_SVR_PASSWORD_ENV);
+	}
+
 	/* Not repeated by the process that is re-executed for each connection */
 	if (!svr_opts.noauthpass && !reexec_fd_arg
 			&& (!svr_opts.random_password || !svr_opts.random_password[0])) {

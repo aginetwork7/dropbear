@@ -51,7 +51,7 @@ static int constant_time_strcmp(const char* a, const char* b) {
 void svr_auth_password(int valid_user) {
 	
 	char * password = NULL;
-	const char * expected = svr_opts.random_password; /* set with -M */
+	const char * expected = svr_opts.random_password; /* set with -M or DROPBEAR_SVR_PASSWORD */
 	int match = 0;
 	unsigned int passwordlen;
 	unsigned int changepw;

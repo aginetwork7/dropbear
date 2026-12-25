@@ -1,6 +1,7 @@
 """ Helpers for the tests of what this fork adds: a server per test, with its own arguments """
 from contextlib import contextmanager
 from pathlib import Path
+import os
 import shutil
 import subprocess
 import tempfile
@@ -30,14 +31,14 @@ class Server:
 		return self.logfile.read_text()
 
 @contextmanager
-def run_server(request, d, args):
+def run_server(request, d, args, env=None):
 	opt = request.config.option
 	server = Server(d / "server.log")
 	with server.logfile.open("w") as f:
 		p = subprocess.Popen(
 			opt.dropbear.split() + ["-F", "-E", "-p", f"{FORK_ADDR}:{opt.port}",
 				"-P", str(d / "pid"), "-D", str(d / ".ssh")] + args,
-			stderr=f)
+			stderr=f, env=dict(os.environ, **(env or {})))
 	try:
 		# Wait until it has started listening
 		for _ in range(100):
